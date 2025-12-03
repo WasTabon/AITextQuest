@@ -1,0 +1,3 @@
+@echo off
+echo Installing local server...
+npx -y serve

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Dungeon Master - 3D RPG Quest</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: #1a1a2e;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100vh;
+        }
+
+        #ui-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        #api-key-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: all;
+            z-index: 1000;
+        }
+
+        #api-key-modal.hidden {
+            display: none;
+        }
+
+        .modal-content {
+            background: #16213e;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            color: #e94560;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #0f3460;
+            border-radius: 5px;
+            background: #0f3460;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .modal-content button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 5px;
+            background: #e94560;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .modal-content button:hover {
+            background: #c23652;
+        }
+
+        .modal-content p {
+            margin: 10px 0;
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        #chat-container {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 400px;
+            max-height: 500px;
+            background: rgba(22, 33, 62, 0.95);
+            border-radius: 10px;
+            border: 2px solid #0f3460;
+            pointer-events: all;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #chat-header {
+            padding: 15px;
+            background: #0f3460;
+            border-radius: 8px 8px 0 0;
+            color: #e94560;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            max-height: 300px;
+            color: #fff;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            line-height: 1.5;
+        }
+
+        .message.user {
+            background: #0f3460;
+            margin-left: 20px;
+        }
+
+        .message.assistant {
+            background: #1a1a2e;
+            margin-right: 20px;
+            border: 1px solid #0f3460;
+        }
+
+        .message.system {
+            background: rgba(233, 69, 96, 0.2);
+            border: 1px solid #e94560;
+            font-style: italic;
+            text-align: center;
+        }
+
+        .message-label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        #chat-input-container {
+            padding: 15px;
+            background: #0f3460;
+            border-radius: 0 0 8px 8px;
+            display: flex;
+            gap: 10px;
+        }
+
+        #chat-input {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            background: #16213e;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        #chat-send {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background: #e94560;
+            color: #fff;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #chat-send:hover {
+            background: #c23652;
+        }
+
+        #chat-send:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        #controls-info {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(22, 33, 62, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            color: #fff;
+            pointer-events: all;
+            border: 2px solid #0f3460;
+        }
+
+        #controls-info h3 {
+            margin-bottom: 10px;
+            color: #e94560;
+        }
+
+        #controls-info p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        #game-status {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(22, 33, 62, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            color: #fff;
+            pointer-events: all;
+            border: 2px solid #0f3460;
+            min-width: 200px;
+        }
+
+        #game-status h3 {
+            margin-bottom: 10px;
+            color: #e94560;
+        }
+
+        .status-item {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        .loading {
+            opacity: 0.5;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f3460;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #e94560;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #c23652;
+        }
+
+        .error-message {
+            background: rgba(233, 69, 96, 0.3);
+            border: 1px solid #e94560;
+            color: #e94560;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="ui-container">
+        <div id="api-key-modal">
+            <div class="modal-content">
+                <h2>🎮 AI Dungeon Master</h2>
+                <p>Введіть ваш OpenRouter API ключ:</p>
+                <input type="password" id="api-key-input" placeholder="sk-or-v1-...">
+                <p style="font-size: 12px;">Ключ зберігається локально в браузері</p>
+                <button id="start-game">Почати гру</button>
+            </div>
+        </div>
+
+        <div id="game-status">
+            <h3>📊 Статус</h3>
+            <div class="status-item">Квестів: <span id="quest-count">0</span></div>
+            <div class="status-item">Локація: <span id="location">Стартова поляна</span></div>
+            <div class="status-item">Здоров'я: <span id="health">100</span></div>
+        </div>
+
+        <div id="controls-info">
+            <h3>🎮 Керування</h3>
+            <p>WASD - Рух</p>
+            <p>Миша - Огляд</p>
+            <p>E - Взаємодія</p>
+            <p>Enter - Чат</p>
+        </div>
+
+        <div id="chat-container">
+            <div id="chat-header">
+                💬 Dungeon Master
+            </div>
+            <div id="chat-messages"></div>
+            <div id="chat-input-container">
+                <input type="text" id="chat-input" placeholder="Напишіть повідомлення...">
+                <button id="chat-send">📤</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module" src="src/ai.js"></script>
+    <script type="module" src="src/player.js"></script>
+    <script type="module" src="src/ui.js"></script>
+    <script type="module" src="src/game.js"></script>
+</body>
+</html>

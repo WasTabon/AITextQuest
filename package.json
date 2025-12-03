@@ -1,0 +1,28 @@
+{
+  "name": "ai-dungeon-master",
+  "version": "1.0.0",
+  "description": "3D RPG Quest with Generative AI Dungeon Master",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve",
+    "dev": "python -m http.server 8000"
+  },
+  "keywords": [
+    "ai",
+    "llm",
+    "generative-ai",
+    "three.js",
+    "rpg",
+    "game",
+    "dungeon-master",
+    "openrouter",
+    "function-calling"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "serve": "^14.2.1"
+  },
+  "type": "module"
+}
